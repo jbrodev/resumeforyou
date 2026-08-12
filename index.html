@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resume &amp; Cover Letter Builder</title>
+<title>Resume Tailor</title>
 <style>
   :root{
     --bg:#f4f5f7; --panel:#ffffff; --line:#dcdfe4; --text:#1a1a1a; --muted:#6b7280;
@@ -126,6 +126,11 @@
   .badge{border:1px solid var(--line); border-radius:99px; padding:3px 10px; background:var(--panel)}
   .badge.ok{color:var(--ok); border-color:var(--ok)}
   .badge.over{color:var(--danger); border-color:var(--danger)}
+  .blankslate{
+    color:#9aa3ad; font:14px/1.6 "Segoe UI",Arial,sans-serif; text-align:center;
+    padding:120px 40px; max-width:26em; margin:0 auto;
+  }
+  @media print{ .blankslate{display:none} }
   .paperscale{margin:0 auto}
   #paperbox{
     width:8.5in; min-height:11in; background:#fff; color:#1a1a1a; position:relative;
@@ -160,7 +165,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand">Document Builder <span>&mdash; Jacob Broerman</span></div>
+  <div class="brand">Resume Tailor <span>&mdash; tailored to the job you're applying for</span></div>
   <div class="modes">
     <button id="mResume" class="on">Resume</button>
     <button id="mLetter">Cover Letter</button>
@@ -169,7 +174,6 @@
   <div class="menu" id="importMenu">
     <button class="btn" data-toggle>Start from&hellip;</button>
     <div class="pop">
-      <button id="actSample">Load my current resume (untailored)</button>
       <button id="actJson">Open a saved .json file</button>
       <hr>
       <button id="actBlank" class="dang">Start blank (clears this doc)</button>
@@ -261,58 +265,7 @@ document.getElementById('doccss').textContent = DOC_CSS;
 const MARGINS = { resume:'0.4in 0.5in', letter:'0.9in 1in' };
 const PAGE_IN = { resume:{h:11, tb:0.8}, letter:{h:11, tb:1.8} }; // tb = top+bottom margin
 
-/* ---------- starter content: the scheduling resume, in the same markdown
-     shape as the .md files in this folder ---------- */
-const SAMPLE_MD = `# Jacob D Broerman
-### Scheduling / Surgical Coordinator
 
-jacobbroerman2@gmail.com | 727-657-7841 | linkedin.com/in/jacob-broerman | Tampa, FL
-
----
-
-## SUMMARY
-
-Healthcare scheduling coordinator with hands-on experience coordinating surgical and procedure scheduling across multiple providers and facilities. Skilled in insurance verification and authorizations, pre-procedure preparation, medical clearances, and clear patient communication regarding financial obligations, consents, and pre/post-operative instructions. Proven ability to manage high-volume, multi-provider caseloads with accuracy and strong attention to detail in electronic health record and patient-access systems.
-
-## CORE SKILLS
-
-- **Scheduling & Coordination:** Surgical and procedure scheduling, hospital and ASC (surgery center) coordination, multi-provider calendar management, booking accuracy, pre-procedure preparation, medical clearances, medical records review
-- **Insurance & Revenue Cycle:** Insurance verification and eligibility, prior authorizations, in/out-of-network benefit verification, claim processing support, clean-claim demographics, referral creation and processing
-- **Patient Communication:** Multi-line phone handling, patient financial counseling, surgical consents, pre/post-operative instructions, inbound/outbound call management, customer service
-- **Systems & Tools:** Electronic health records (EHR), patient-access and referral database systems, Microsoft Office (Excel, Word, PowerPoint), Google Workspace
-- **Strengths:** Attention to detail, multitasking, organization, composure in fast-paced high-volume environments, HIPAA-conscious documentation
-
-## EXPERIENCE
-
-**Patient Scheduler, Gastroenterology** — *BayCare Medical Group | July 2025 to Present*
-- Coordinate surgical and procedure scheduling for 3 gastroenterology providers across 3 surgery centers, processing more than 1,000 patients in the past year within the BayCare EHR and patient-access systems.
-- Manage pre-procedure preparation, insurance authorizations, and medical clearances, following structured workflows to ensure each patient is fully cleared and documented before the procedure date.
-- Verify patient demographics and insurance eligibility at registration to support clean claims and accurate revenue-cycle data downstream.
-- Communicate with patients by phone regarding scheduling, preparation instructions, and requirements, maintaining accuracy and professionalism in a high-volume, multi-provider practice.
-
-**Founder & Lead Analyst/Developer** — *Symm Studios | September 2025 to Present*
-- Consult with clients to map current operating procedures, define requirements, and build documentation and workflow tools, including for healthcare-sector clients.
-- Deliver custom software and process automation, coordinating each engagement through build, test, and release with careful attention to detail and deadlines.
-
-**Ramp Captain** — *ABM Inc. | July 2024 to July 2025*
-- Served as the first point of contact for visitors at a high-traffic hospital campus, delivering a positive customer experience.
-- Handled a high volume of inquiries and resolved service issues promptly and professionally.
-- Analyzed site traffic flow and redesigned signage and routing to reduce congestion and improve throughput.
-
-**Self-Employed PC Builder & Technician** — *Freelance | 2019 to 2021*
-- Gathered customer requirements and budgets to spec, build, and configure roughly 20 custom systems, managing each order from intake to delivery.
-- Provided 30 days of post-build support, diagnosing and resolving issues for each customer.
-
-## PROJECTS
-
-**ClearPath — Clinical Clearance Engine**
-- Built an application that reads standardized patient data, applies rule-based logic, and produces clearance recommendations modeled on real clinical review and pre-procedure clearance workflows.
-
-## EDUCATION
-
-- **University of South Florida** — Bachelor of Business Administration in Data Analytics and Information Systems Management | 2020 to 2023
-- **St. Petersburg College** — Associate of Arts in General Studies with Cybersecurity Certification | 2017 to 2019
-`;
 
 /* ---------- state ---------- */
 const KEY = 'jb.docbuilder.v1';
@@ -463,7 +416,11 @@ function renderPreview(){
   box.classList.add('paper', mode);
   if(mode==='resume' && data.density) box.classList.add('d' + data.density);
   box.style.padding = MARGINS[mode];
-  $('content').innerHTML = (mode==='resume') ? renderResume() : renderLetter();
+  const built = (mode==='resume') ? renderResume() : renderLetter();
+  $('content').innerHTML = built.trim() ? built :
+    '<div class="blankslate">Add your resume and a job on the left, then press ' +
+    'Generate. Your tailored ' + (mode==='resume' ? 'resume' : 'cover letter') +
+    ' will appear here.</div>';
   fitPaper();
   checkFit();
   $('pagestyle').textContent = '@media print{@page{size:letter;margin:' + MARGINS[mode] + '}}';
@@ -482,6 +439,13 @@ function fitPaper(){
 
 /* one-page check - the resume is tuned to exactly one page */
 function checkFit(){
+  /* nothing generated yet - a page-fit reading on an empty sheet is noise */
+  const empty = !$('content').textContent.trim() ||
+                !!$('content').querySelector('.blankslate');
+  $('fitBadge').style.display = empty ? 'none' : '';
+  $('densityWrap').style.display = (empty || mode !== 'resume') ? 'none' : '';
+  if(empty){ drawPageMarks(1, 1); return; }
+
   const m = PAGE_IN[mode];
   const usablePx = (m.h - m.tb) * 96;
   const used = $('content').offsetHeight;
@@ -535,8 +499,8 @@ function renderEditor(E){
     el('div',{class:'head'},[el('div',{class:'grow'},[el('b',{text:'Header'})]),
                              el('span',{class:'kind',text:'shared'})]),
     el('div',{class:'body'},[
-      fieldText('Full name', data.name, v=>data.name=v, 'Jacob D Broerman'),
-      fieldText('Title / target role', data.title, v=>data.title=v, 'Scheduling / Surgical Coordinator'),
+      fieldText('Full name', data.name, v=>data.name=v, 'Your full name'),
+      fieldText('Title / target role', data.title, v=>data.title=v, 'The role you are targeting'),
       fieldText('Contact line (separate items with | )', data.contact, v=>data.contact=v,
                 'email | phone | linkedin.com/in/you | City, ST')
     ])
@@ -600,7 +564,7 @@ function sectionCard(sec, i){
           el('span',{class:'grow', text:'Line ' + (j+1)}),
           iconBtn('✕','Remove line', ()=>{ sec.rows.splice(j,1); touch(); renderLeft(); },'danger')
         ]),
-        fieldText('Label (bold, before the colon)', r.label, v=>r.label=v, 'Scheduling & Coordination'),
+        fieldText('Label (bold, before the colon)', r.label, v=>r.label=v, 'Skill category'),
         fieldArea('Detail', r.text, v=>r.text=v, 'Comma-separated skills', 2)
       ]);
       body.appendChild(sub);
@@ -618,10 +582,10 @@ function sectionCard(sec, i){
           iconBtn('↓','Move down', ()=>moveEntry(sec,j, 1)),
           iconBtn('✕','Remove entry', ()=>{ sec.entries.splice(j,1); touch(); renderLeft(); },'danger')
         ]),
-        fieldText('Position / project (bold, left)', e.title, v=>e.title=v, 'Patient Scheduler, Gastroenterology'),
-        fieldText('Right side (company | dates)', e.meta, v=>e.meta=v, 'BayCare Medical Group | July 2025 to Present'),
+        fieldText('Position / project (bold, left)', e.title, v=>e.title=v, 'Job title'),
+        fieldText('Right side (company | dates)', e.meta, v=>e.meta=v, 'Employer | Month Year to Month Year'),
         fieldArea('Bullets — one per line', e.bullets, v=>e.bullets=v,
-                  'Coordinate surgical scheduling for 3 providers...', 4)
+                  'One achievement per line...', 4)
       ]);
       body.appendChild(sub);
     });
@@ -633,7 +597,7 @@ function sectionCard(sec, i){
     body.appendChild(fieldArea(
       sec.type==='list' ? 'One line each (use | to separate detail from dates)' : 'One bullet each',
       sec.items, v=>sec.items=v,
-      sec.type==='list' ? '**University of South Florida** — B.B.A. ... | 2020 to 2023' : '', 4));
+      sec.type==='list' ? '**University Name** — B.A. in Subject | 2018 to 2022' : '', 4));
   }
 
   return el('div',{class:'card'},[head, body]);
@@ -658,7 +622,7 @@ function renderLetterEditor(E){
     el('div',{class:'head'},[el('div',{class:'grow'},[el('b',{text:'Cover letter'})]),
                              el('span',{class:'kind',text:'letter'})]),
     el('div',{class:'body'},[
-      fieldText('Company (used for the file name)', L.company, v=>L.company=v, 'Guidehealth'),
+      fieldText('Company (used for the file name)', L.company, v=>L.company=v, 'Company name'),
       fieldText('Date', L.date, v=>L.date=v, todayLong()),
       fieldArea('Recipient block — one line each', L.recipient, v=>L.recipient=v,
                 'Hiring Team\nCompany Name\n123 Main Street\nTampa, FL 33601', 4),
@@ -866,7 +830,7 @@ function classifyPlain(heading, ls){
   return {type:'text', heading:heading, text: ls.join(' ')};
 }
 
-/* "Patient Scheduler, BayCare Medical Group | July 2025 - Present" -> title + meta */
+/* "Job Title, Employer | July 2025 - Present" -> title + meta */
 function splitTitleMeta(s){
   let m = s.match(/^(.+?)\s*[|–—]\s*(.+)$/);
   if(m) return {title:clean(m[1]), meta:cleanMeta(m[2]), bullets:''};
@@ -1531,7 +1495,7 @@ const SYSTEM = [
 'Source bullet:',
 '  "Coordinate surgical and procedure scheduling for 3 gastroenterology providers across',
 '   3 surgery centers, processing more than 1,000 patients in the past year within the',
-'   BayCare EHR and patient-access systems."',
+'   practice EHR and patient-access systems."',
 '',
 'Rewritten for a QUALITY IMPROVEMENT posting about chart abstraction and care gaps:',
 '  "Abstract and review clinical documentation in the EHR for 3 gastroenterology providers',
@@ -1851,9 +1815,9 @@ function renderTailor(E){
   resumeStatus();
 
   /* the job */
-  const co = el('input',{type:'text', value:cfg.company, placeholder:'BayCare Health System'});
+  const co = el('input',{type:'text', value:cfg.company, placeholder:'Company name'});
   co.addEventListener('input', ()=>{ cfg.company = co.value; saveCfg(); });
-  const role = el('input',{type:'text', value:cfg.role, placeholder:'Surgical Scheduler'});
+  const role = el('input',{type:'text', value:cfg.role, placeholder:'Job title'});
   role.addEventListener('input', ()=>{ cfg.role = role.value; saveCfg(); });
   const job = el('textarea',{rows:8, placeholder:
     'Paste the full job posting here. If you don\'t have one, leave this blank and just ' +
@@ -2046,7 +2010,7 @@ function load(){
 function setMode(){
   $('mResume').classList.toggle('on', mode==='resume');
   $('mLetter').classList.toggle('on', mode==='letter');
-  $('densityWrap').style.visibility = (mode==='resume') ? 'visible' : 'hidden';
+  /* checkFit() owns whether the spacing control shows - it knows if the page is empty */
   $('density').value = String(data.density || 0);
 }
 
@@ -2066,9 +2030,6 @@ document.addEventListener('click', () =>
 $('mResume').onclick = () => { mode='resume'; setMode(); renderLeft(); touch(); };
 $('mLetter').onclick = () => { mode='letter'; setMode(); renderLeft(); touch(); };
 
-$('actSample').onclick = () => {
-  data = parseMarkdown(SAMPLE_MD); mode='resume'; setMode(); renderLeft(); touch();
-};
 $('actBlank').onclick = () => {
   data = blank(); data.sections = [newSection('text'), newSection('labeled'),
                                    newSection('roles'), newSection('list')];
@@ -2099,7 +2060,7 @@ $('actPrint').onclick = () => window.print();
 window.addEventListener('resize', fitPaper);
 
 /* boot */
-if(!load()){ data = parseMarkdown(SAMPLE_MD); }
+if(!load()){ data = blank(); }
 setMode(); renderLeft(); renderPreview();
 </script>
 </body>

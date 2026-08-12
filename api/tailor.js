@@ -68,7 +68,7 @@ const SYSTEM = [
 'Source bullet:',
 '  "Coordinate surgical and procedure scheduling for 3 gastroenterology providers across',
 '   3 surgery centers, processing more than 1,000 patients in the past year within the',
-'   BayCare EHR and patient-access systems."',
+'   practice EHR and patient-access systems."',
 '',
 'Rewritten for a QUALITY IMPROVEMENT posting about chart abstraction and care gaps:',
 '  "Abstract and review clinical documentation in the EHR for 3 gastroenterology providers',

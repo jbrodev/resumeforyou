@@ -174,7 +174,7 @@
   <div class="menu" id="importMenu">
     <button class="btn" data-toggle>Start from&hellip;</button>
     <div class="pop">
-      <button id="actJson">Open a saved .json file</button>
+      <button id="actJson">Add a file</button>
       <hr>
       <button id="actBlank" class="dang">Start blank (clears this doc)</button>
     </div>
@@ -209,8 +209,7 @@
   </div>
 </div>
 
-<input type="file" id="fileIn" accept=".json,application/json" hidden>
-<input type="file" id="docIn" accept=".docx,.pdf,.txt,.md,.markdown" hidden>
+<input type="file" id="fileIn" accept=".json,.docx,.pdf,.txt,.md,.markdown" hidden>
 
 <script>
 /* =====================================================================
@@ -1804,7 +1803,7 @@ function renderTailor(E){
       el('div',{html:'<b>Drop your resume here</b>'}),
       el('div',{class:'hint', style:'margin:4px 0 8px',
                 text:'.docx, .pdf, .txt or .md'}),
-      el('button',{class:'btn sm', text:'Choose a file...', onclick:()=>$('docIn').click()})
+      el('button',{class:'btn sm', text:'Choose a file...', onclick:()=>$('fileIn').click()})
     ]),
     ta, rstat,
     el('div',{class:'hint', html: useOwnKey
@@ -1935,7 +1934,42 @@ async function runTailor(btn, status){
   }
 }
 
-/* the file importers feed step 2 */
+/* One entry point for every file. A .json is a document saved from this app and
+   is restored as-is; anything else is somebody's resume and becomes the source
+   text for tailoring. */
+function addFile(file){
+  if(!file) return;
+  const nm = (file.name || '').toLowerCase();
+  if(nm.slice(nm.lastIndexOf('.')) === '.json') return restoreFile(file);
+  return importFile(file);
+}
+
+function restoreFile(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const o = JSON.parse(r.result);
+      const src = o.data || o;
+      if(!src || typeof src !== 'object' || (!('sections' in src) && !('letter' in src)))
+        throw new Error('not a document');
+      data = Object.assign(blank(), src);
+      data.letter = Object.assign(blank().letter, src.letter || {});
+      if(o.mode === 'letter' || o.mode === 'resume') mode = o.mode;
+      costNote = '';
+      panel = 'edit';
+      setMode(); renderLeft(); touch();
+      $('savedNote').textContent = 'Opened ' + file.name;
+    }catch(err){
+      $('savedNote').textContent =
+        file.name + ' is not a document saved from here. Drop a .docx, .pdf, .txt ' +
+        'or .md to tailor a resume instead.';
+    }
+  };
+  r.onerror = () => { $('savedNote').textContent = 'Could not read ' + file.name + '.'; };
+  r.readAsText(file);
+}
+
+/* the resume importers feed step 2 */
 async function importFile(file){
   if(!file) return;
   if(panel !== 'tailor'){ panel = 'tailor'; renderLeft(); }
@@ -1958,7 +1992,7 @@ async function importFile(file){
   }
 }
 
-$('docIn').onchange = e => { importFile(e.target.files[0]); e.target.value = ''; };
+$('fileIn').onchange = e => { addFile(e.target.files[0]); e.target.value = ''; };
 
 ['dragenter','dragover'].forEach(ev => window.addEventListener(ev, e => {
   if(!e.dataTransfer || [...e.dataTransfer.types].indexOf('Files') < 0) return;
@@ -1973,7 +2007,7 @@ window.addEventListener('drop', e => {
   if(!e.dataTransfer || !e.dataTransfer.files.length) return;
   e.preventDefault();
   const z = $('dropzone'); if(z) z.classList.remove('over');
-  importFile(e.dataTransfer.files[0]);
+  addFile(e.dataTransfer.files[0]);
 });
 
 let pasteBox = null;      // unused legacy handle, kept so old callers no-op safely
@@ -2036,20 +2070,6 @@ $('actBlank').onclick = () => {
   mode='resume'; setMode(); renderLeft(); touch();
 };
 $('actJson').onclick = () => $('fileIn').click();
-$('fileIn').onchange = e => {
-  const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try{
-      const o = JSON.parse(r.result);
-      data = Object.assign(blank(), o.data || o);
-      data.letter = Object.assign(blank().letter, (o.data||o).letter || {});
-      renderLeft(); touch();
-    }catch(err){ $('savedNote').textContent = 'That file was not valid JSON'; }
-  };
-  r.readAsText(f);
-  e.target.value = '';
-};
 
 $('actHtml').onclick = exportHtml;
 $('actMd').onclick = exportMd;
